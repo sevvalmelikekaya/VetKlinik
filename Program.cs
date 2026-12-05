@@ -24,9 +24,26 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 })
     .AddRoles<IdentityRole>()   // Rol sistemini aç
     .AddEntityFrameworkStores<ApplicationDbContext>();
+
+    // Giriş gerektiren bir sayfaya girilince bizim giriş sayfamıza yönlendir
+builder.Services.ConfigureApplicationCookie(options =>
+{
+    options.LoginPath = "/Hesap/Giris";
+    options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+});
 builder.Services.AddControllersWithViews();
 
 var app = builder.Build();
+// Hazır gelen İngilizce Identity sayfalarını kapat (kendi Hesap sayfalarımızı kullanıyoruz)
+app.Use(async (context, next) =>
+{
+    if (context.Request.Path.StartsWithSegments("/Identity"))
+    {
+        context.Response.StatusCode = 404;
+        return;
+    }
+    await next();
+});
 
 // Configure the HTTP request pipeline.
 if (app.Environment.IsDevelopment())
