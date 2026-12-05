@@ -10,7 +10,19 @@ builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
-builder.Services.AddDefaultIdentity<IdentityUser>(options => options.SignIn.RequireConfirmedAccount = true)
+builder.Services.AddDefaultIdentity<IdentityUser>(options =>
+{
+    // Kayıt olan kullanıcı e-posta onayı beklemeden giriş yapabilsin
+    options.SignIn.RequireConfirmedAccount = false;
+
+    // Ödevdeki admin şifresi "sau" olduğu için şifre kurallarını gevşetiyoruz
+    options.Password.RequiredLength = 3;
+    options.Password.RequireDigit = false;
+    options.Password.RequireUppercase = false;
+    options.Password.RequireLowercase = false;
+    options.Password.RequireNonAlphanumeric = false;
+})
+    .AddRoles<IdentityRole>()   // Rol sistemini aç
     .AddEntityFrameworkStores<ApplicationDbContext>();
 builder.Services.AddControllersWithViews();
 
@@ -43,4 +55,9 @@ app.MapControllerRoute(
 app.MapRazorPages()
    .WithStaticAssets();
 
+// Rolleri ve admin hesabını oluştur
+using (var scope = app.Services.CreateScope())
+{
+    await SeedData.BaslatAsync(scope.ServiceProvider);
+}
 app.Run();
