@@ -2,8 +2,20 @@ using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Services;
+using System.Globalization;
+
+
 
 var builder = WebApplication.CreateBuilder(args);
+// Türkçe tarih/saat biçimi kalsın ama ondalık ayırıcı nokta olsun (500.50).
+// Formlardaki sayı kutuları nokta gönderdiği için bu gerekli.
+var kultur = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
+kultur.NumberFormat.NumberDecimalSeparator = ".";
+kultur.NumberFormat.CurrencyDecimalSeparator = ".";
+kultur.NumberFormat.NumberGroupSeparator = " ";
+kultur.NumberFormat.CurrencyGroupSeparator = " ";
+CultureInfo.DefaultThreadCurrentCulture = kultur;
+CultureInfo.DefaultThreadCurrentUICulture = kultur;
 
 // Add services to the container.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
@@ -66,6 +78,11 @@ app.UseRouting();
 app.UseAuthorization();
 
 app.MapStaticAssets();
+// Area (bölüm) adresleri: /Admin/Klinik/Ekle gibi
+app.MapControllerRoute(
+    name: "areas",
+    pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}")
+    .WithStaticAssets();
 
 app.MapControllerRoute(
     name: "default",

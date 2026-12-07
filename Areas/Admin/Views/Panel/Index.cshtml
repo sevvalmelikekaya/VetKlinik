@@ -1,0 +1,42 @@
+@{
+    ViewData["Title"] = "Admin Paneli";
+}
+
+<h2 class="mb-4">Admin Paneli</h2>
+
+<div class="row g-3">
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Klinikler</h5>
+                <p class="display-6">@ViewBag.KlinikSayisi</p>
+                <a asp-controller="Klinik" asp-action="Index" class="btn btn-primary btn-sm">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Hizmetler</h5>
+                <p class="display-6">@ViewBag.HizmetSayisi</p>
+                <a asp-controller="Hizmet" asp-action="Index" class="btn btn-primary btn-sm">Yönet</a>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Veterinerler</h5>
+                <p class="display-6">@ViewBag.VeterinerSayisi</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="card text-center">
+            <div class="card-body">
+                <h5 class="card-title">Bekleyen Randevu</h5>
+                <p class="display-6">@ViewBag.BekleyenRandevu</p>
+            </div>
+        </div>
+    </div>
+</div>

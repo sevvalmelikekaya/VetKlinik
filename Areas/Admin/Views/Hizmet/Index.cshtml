@@ -1,0 +1,40 @@
+@model List<Hizmet>
+@{
+    ViewData["Title"] = "Hizmetler";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Hizmetler</h2>
+    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Hizmet</a>
+</div>
+
+<partial name="_Mesajlar" />
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Hizmet</th>
+            <th>Klinik</th>
+            <th>Süre</th>
+            <th>Ücret</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var h in Model)
+        {
+            <tr>
+                <td>@h.Ad</td>
+                <td>@h.Klinik?.Ad</td>
+                <td>@h.SureDakika dk</td>
+                <td>@h.Ucret.ToString("N2") ₺</td>
+                <td class="text-end">
+                    <a asp-action="Duzenle" asp-route-id="@h.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                    <a asp-action="Sil" asp-route-id="@h.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<a asp-controller="Panel" asp-action="Index">← Panele dön</a>
