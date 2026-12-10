@@ -1,0 +1,56 @@
+@model List<Veteriner>
+@{
+    ViewData["Title"] = "Veterinerler";
+    var emailler = (Dictionary<string, string?>)ViewBag.Emailler;
+    var kultur = System.Globalization.CultureInfo.CurrentCulture.DateTimeFormat;
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Veterinerler</h2>
+    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Veteriner</a>
+</div>
+
+<partial name="_Mesajlar" />
+
+<table class="table table-striped align-middle">
+    <thead>
+        <tr>
+            <th>Ad Soyad</th>
+            <th>Klinik</th>
+            <th>Giriş E-postası</th>
+            <th>Uzmanlıklar</th>
+            <th>Hizmetler</th>
+            <th>Çalışma Günleri</th>
+            <th></th>
+        </tr>
+    </thead>
+    <tbody>
+        @foreach (var v in Model)
+        {
+            <tr>
+                <td>@v.AdSoyad</td>
+                <td>@v.Klinik?.Ad</td>
+                <td>@(v.KullaniciId != null && emailler.TryGetValue(v.KullaniciId, out var e) ? e : "-")</td>
+                <td>
+                    @foreach (var u in v.Uzmanliklar)
+                    {
+                        <span class="badge bg-info text-dark">@u.Ad</span>
+                    }
+                </td>
+                <td>@string.Join(", ", v.Hizmetler.Select(h => h.Ad))</td>
+                <td>
+                    @foreach (var m in v.Musaitlikler.OrderBy(m => ((int)m.Gun + 6) % 7))
+                    {
+                        <div class="small">@kultur.GetAbbreviatedDayName(m.Gun) @m.Baslangic.ToString("HH:mm")-@m.Bitis.ToString("HH:mm")</div>
+                    }
+                </td>
+                <td class="text-end text-nowrap">
+                    <a asp-action="Duzenle" asp-route-id="@v.Id" class="btn btn-sm btn-outline-secondary">Düzenle</a>
+                    <a asp-action="Sil" asp-route-id="@v.Id" class="btn btn-sm btn-outline-danger">Sil</a>
+                </td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+<a asp-controller="Panel" asp-action="Index">← Panele dön</a>

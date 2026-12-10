@@ -1,0 +1,16 @@
+@model Veteriner
+@{
+    ViewData["Title"] = "Veteriner Sil";
+}
+
+<h2 class="mb-4">Veteriner Sil</h2>
+
+<div class="alert alert-warning">
+    <strong>@Model.AdSoyad</strong> (@Model.Klinik?.Ad) silinecek. Giriş hesabı da silinecektir. Emin misiniz?
+</div>
+
+<form asp-action="Sil" method="post">
+    <input type="hidden" asp-for="Id" />
+    <button type="submit" class="btn btn-danger">Evet, Sil</button>
+    <a asp-action="Index" class="btn btn-secondary">Vazgeç</a>
+</form>

@@ -1,0 +1,110 @@
+@model VetKlinik.ViewModels.VeterinerFormViewModel
+@{
+    bool yeni = Model.Id == 0;
+    ViewData["Title"] = yeni ? "Yeni Veteriner" : "Veteriner Düzenle";
+    var uzmanliklar = (List<Uzmanlik>)ViewBag.Uzmanliklar;
+    var hizmetler = (List<Hizmet>)ViewBag.Hizmetler;
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+<form asp-action="@(yeni ? "Ekle" : "Duzenle")" method="post">
+    <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+    <input type="hidden" asp-for="Id" />
+
+    <div class="row g-4">
+        <!-- Sol: Bilgiler ve hesap -->
+        <div class="col-md-6">
+            <h5>Bilgiler</h5>
+            <div class="mb-3">
+                <label asp-for="AdSoyad" class="form-label"></label>
+                <input asp-for="AdSoyad" class="form-control" />
+                <span asp-validation-for="AdSoyad" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Telefon" class="form-label"></label>
+                <input asp-for="Telefon" class="form-control" />
+            </div>
+            <div class="mb-3">
+                <label asp-for="KlinikId" class="form-label"></label>
+                <select asp-for="KlinikId" asp-items="ViewBag.Klinikler" class="form-select"></select>
+                <span asp-validation-for="KlinikId" class="text-danger"></span>
+            </div>
+
+            <h5 class="mt-4">Giriş Hesabı</h5>
+            <div class="mb-3">
+                <label asp-for="Email" class="form-label"></label>
+                @if (yeni)
+                {
+                    <input asp-for="Email" class="form-control" />
+                }
+                else
+                {
+                    <input asp-for="Email" class="form-control" readonly />
+                }
+                <span asp-validation-for="Email" class="text-danger"></span>
+            </div>
+            <div class="mb-3">
+                <label asp-for="Sifre" class="form-label"></label>
+                <input asp-for="Sifre" class="form-control" placeholder="@(yeni ? "" : "Değiştirmek istemiyorsanız boş bırakın")" />
+                <span asp-validation-for="Sifre" class="text-danger"></span>
+            </div>
+        </div>
+
+        <!-- Sağ: Uzmanlık ve hizmet seçimi -->
+        <div class="col-md-6">
+            <h5>Uzmanlıklar</h5>
+            <div class="mb-3">
+                @foreach (var u in uzmanliklar)
+                {
+                    <div class="form-check form-check-inline">
+                        <input class="form-check-input" type="checkbox" name="SeciliUzmanliklar" value="@u.Id" id="uz_@u.Id"
+                               checked="@Model.SeciliUzmanliklar.Contains(u.Id)" />
+                        <label class="form-check-label" for="uz_@u.Id">@u.Ad</label>
+                    </div>
+                }
+            </div>
+
+            <h5>Verdiği Hizmetler</h5>
+            <div class="mb-3">
+                @foreach (var h in hizmetler)
+                {
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="SeciliHizmetler" value="@h.Id" id="hz_@h.Id"
+                               checked="@Model.SeciliHizmetler.Contains(h.Id)" />
+                        <label class="form-check-label" for="hz_@h.Id">@h.Ad <span class="text-muted small">(@h.Klinik?.Ad, @h.SureDakika dk)</span></label>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+
+    <!-- Alt: Haftalık çalışma saatleri -->
+    <h5 class="mt-4">Haftalık Çalışma Saatleri</h5>
+    <table class="table table-sm align-middle" style="max-width: 600px;">
+        <thead>
+            <tr><th>Gün</th><th>Çalışıyor</th><th>Başlangıç</th><th>Bitiş</th></tr>
+        </thead>
+        <tbody>
+            @for (int i = 0; i < Model.Gunler.Count; i++)
+            {
+                <tr>
+                    <td>
+                        @Model.Gunler[i].GunAdi
+                        <input type="hidden" asp-for="Gunler[i].Gun" />
+                    </td>
+                    <td><input asp-for="Gunler[i].Calisiyor" class="form-check-input" /></td>
+                    <td><input asp-for="Gunler[i].Baslangic" type="time" class="form-control form-control-sm" /></td>
+                    <td><input asp-for="Gunler[i].Bitis" type="time" class="form-control form-control-sm" /></td>
+                </tr>
+            }
+        </tbody>
+    </table>
+
+    <button type="submit" class="btn btn-primary">Kaydet</button>
+    <a asp-action="Index" class="btn btn-secondary">İptal</a>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}
