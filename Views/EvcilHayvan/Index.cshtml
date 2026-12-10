@@ -1,0 +1,57 @@
+@using VetKlinik.Services
+@model List<EvcilHayvan>
+@{
+    ViewData["Title"] = "Hayvanlarım";
+    var bugun = DateOnly.FromDateTime(DateTime.Today);
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Hayvanlarım</h2>
+    <a asp-action="Ekle" class="btn btn-primary">+ Yeni Hayvan</a>
+</div>
+
+<partial name="_Mesajlar" />
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz kayıtlı bir hayvanınız yok. "Yeni Hayvan" ile ekleyebilirsiniz.</div>
+}
+
+<div class="row g-3">
+    @foreach (var h in Model)
+    {
+        var sonrakiAsi = h.AsiKayitlari
+            .Where(a => a.SonrakiDozTarihi != null && a.SonrakiDozTarihi >= bugun)
+            .OrderBy(a => a.SonrakiDozTarihi)
+            .FirstOrDefault();
+
+        <div class="col-md-4">
+            <div class="card h-100">
+                @if (h.FotografYolu != null)
+                {
+                    <img src="@Url.Action("Fotograf", new { id = h.Id })" class="card-img-top" style="height: 180px; object-fit: cover;" alt="@h.Ad" />
+                }
+                <div class="card-body">
+                    <h5 class="card-title">@h.Ad</h5>
+                    <p class="card-text text-muted mb-1">@h.Tur @(h.Irk != null ? "· " + h.Irk : "")</p>
+                    <p class="card-text small mb-1">@Gorunum.Yas(h.DogumTarihi) · @h.Kilo kg</p>
+                    <p class="card-text small">
+                        Sonraki aşı:
+                        @if (sonrakiAsi != null)
+                        {
+                            <strong>@sonrakiAsi.AsiAdi - @(sonrakiAsi.SonrakiDozTarihi?.ToString("dd.MM.yyyy"))</strong>
+                        }
+                        else
+                        {
+                            <span>Yok</span>
+                        }
+                    </p>
+                </div>
+                <div class="card-footer bg-transparent">
+                    <a asp-action="Detay" asp-route-id="@h.Id" class="btn btn-sm btn-outline-secondary">Detay</a>
+                    <a asp-controller="Randevu" asp-action="Al" asp-route-evcilHayvanId="@h.Id" class="btn btn-sm btn-primary">Randevu al</a>
+                </div>
+            </div>
+        </div>
+    }
+</div>

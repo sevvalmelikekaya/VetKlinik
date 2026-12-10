@@ -1,0 +1,84 @@
+@model VetKlinik.ViewModels.EvcilHayvanFormViewModel
+@{
+    bool yeni = Model.Id == 0;
+    ViewData["Title"] = yeni ? "Yeni Hayvan" : "Hayvan Düzenle";
+}
+
+<h2 class="mb-4">@ViewData["Title"]</h2>
+
+<partial name="_Mesajlar" />
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="@(yeni ? "Ekle" : "Duzenle")" method="post" enctype="multipart/form-data">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+
+            <div class="mb-3">
+                <label asp-for="Ad" class="form-label"></label>
+                <input asp-for="Ad" class="form-control" />
+                <span asp-validation-for="Ad" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col mb-3">
+                    <label asp-for="Tur" class="form-label"></label>
+                    <input asp-for="Tur" class="form-control" list="turler" />
+                    <datalist id="turler">
+                        <option value="Kedi"></option>
+                        <option value="Köpek"></option>
+                        <option value="Kuş"></option>
+                        <option value="Tavşan"></option>
+                        <option value="Hamster"></option>
+                    </datalist>
+                    <span asp-validation-for="Tur" class="text-danger"></span>
+                </div>
+                <div class="col mb-3">
+                    <label asp-for="Irk" class="form-label"></label>
+                    <input asp-for="Irk" class="form-control" />
+                    <span asp-validation-for="Irk" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="row">
+                <div class="col mb-3">
+                    <label asp-for="DogumTarihi" class="form-label"></label>
+                    <input asp-for="DogumTarihi" type="date" class="form-control" />
+                    <span asp-validation-for="DogumTarihi" class="text-danger"></span>
+                </div>
+                <div class="col mb-3">
+                    <label asp-for="Kilo" class="form-label"></label>
+                    <input asp-for="Kilo" type="number" step="0.01" min="0.01" class="form-control" />
+                    <span asp-validation-for="Kilo" class="text-danger"></span>
+                </div>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Fotograf" class="form-label"></label>
+                @if (Model.MevcutFotograf != null)
+                {
+                    <div class="mb-2">
+                        <img src="@Url.Action("Fotograf", new { id = Model.Id })" style="max-height: 120px;" class="rounded" alt="Mevcut fotoğraf" />
+                        <div class="small text-muted">Yeni fotoğraf seçerseniz bu fotoğrafın yerine geçer.</div>
+                    </div>
+                }
+                <input asp-for="Fotograf" class="form-control" accept=".jpg,.jpeg,.png,.webp" />
+                <span asp-validation-for="Fotograf" class="text-danger"></span>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            @if (yeni)
+            {
+                <a asp-action="Index" class="btn btn-secondary">İptal</a>
+            }
+            else
+            {
+                <a asp-action="Detay" asp-route-id="@Model.Id" class="btn btn-secondary">İptal</a>
+            }
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

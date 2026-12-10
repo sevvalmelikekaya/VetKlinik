@@ -1,0 +1,142 @@
+@model VetKlinik.ViewModels.RandevuAlViewModel
+@{
+    ViewData["Title"] = "Randevu Al";
+}
+
+<h2 class="mb-4">Randevu Al</h2>
+
+<form asp-action="Al" method="post">
+    <!-- Servisten gelen uyarılar (çakışma, mesai dışı vb.) burada görünür -->
+    <div asp-validation-summary="ModelOnly" class="alert alert-danger" role="alert"></div>
+
+    <div class="row g-4">
+        <!-- Sol: Form -->
+        <div class="col-md-5">
+            <div class="mb-3">
+                <label asp-for="EvcilHayvanId" class="form-label"></label>
+                <select asp-for="EvcilHayvanId" asp-items="ViewBag.Hayvanlar" class="form-select">
+                    <option value="0">-- Seçiniz --</option>
+                </select>
+                <span asp-validation-for="EvcilHayvanId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="HizmetId" class="form-label"></label>
+                <select asp-for="HizmetId" asp-items="ViewBag.Hizmetler" class="form-select">
+                    <option value="0">-- Seçiniz --</option>
+                </select>
+                <span asp-validation-for="HizmetId" class="text-danger"></span>
+            </div>
+
+            <div class="mb-3">
+                <label asp-for="Tarih" class="form-label"></label>
+                <input asp-for="Tarih" type="date" class="form-control" />
+                <span asp-validation-for="Tarih" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col mb-3">
+                    <label asp-for="VeterinerId" class="form-label"></label>
+                    <select asp-for="VeterinerId" asp-items="ViewBag.Veterinerler" class="form-select">
+                        <option value="0">-- Seçiniz --</option>
+                    </select>
+                    <span asp-validation-for="VeterinerId" class="text-danger"></span>
+                </div>
+                <div class="col mb-3">
+                    <label asp-for="Saat" class="form-label"></label>
+                    <input asp-for="Saat" type="time" class="form-control" />
+                    <span asp-validation-for="Saat" class="text-danger"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Randevu Talebi Gönder</button>
+            <a asp-action="Index" class="btn btn-secondary">İptal</a>
+        </div>
+
+        <!-- Sağ: Boş saatler -->
+        <div class="col-md-7">
+            <div class="card">
+                <div class="card-header">Boş saatler</div>
+                <div class="card-body" id="saatler"></div>
+            </div>
+            <p class="small text-muted mt-2">
+                Bir saate tıklayınca veteriner ve saat otomatik seçilir. Dilerseniz soldan elle de seçebilirsiniz;
+                uygun değilse sistem nedenini söyleyerek uyarır.
+            </p>
+        </div>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script>
+        // Hizmet ve tarih seçilince, sunucudan o günün boş saatlerini çeker ve düğme olarak gösterir
+        (function () {
+            const hizmet = document.getElementById('HizmetId');
+            const tarih = document.getElementById('Tarih');
+            const veteriner = document.getElementById('VeterinerId');
+            const saat = document.getElementById('Saat');
+            const kutu = document.getElementById('saatler');
+            const adres = '@Url.Action("UygunSaatler")';
+
+            function bilgiYaz(metin) {
+                kutu.innerHTML = '';
+                const span = document.createElement('span');
+                span.className = 'text-muted small';
+                span.textContent = metin;
+                kutu.appendChild(span);
+            }
+
+            async function saatleriGetir() {
+                if (hizmet.value === '0' || !tarih.value) {
+                    bilgiYaz('Hizmet ve tarih seçince boş saatler burada listelenir.');
+                    return;
+                }
+
+                bilgiYaz('Yükleniyor...');
+                const cevap = await fetch(`${adres}?hizmetId=${hizmet.value}&tarih=${tarih.value}`);
+                if (!cevap.ok) { bilgiYaz('Saatler alınamadı.'); return; }
+
+                const liste = await cevap.json();
+                if (liste.length === 0) {
+                    bilgiYaz('Bu tarihte boş saat yok. Başka bir gün deneyin.');
+                    return;
+                }
+
+                // Saatleri hekime göre grupla
+                const gruplar = {};
+                liste.forEach(s => (gruplar[s.veterinerAdi] ??= []).push(s));
+
+                kutu.innerHTML = '';
+                for (const [hekimAdi, saatler] of Object.entries(gruplar)) {
+                    const baslik = document.createElement('div');
+                    baslik.className = 'fw-semibold mt-2 mb-1';
+                    baslik.textContent = hekimAdi;
+                    kutu.appendChild(baslik);
+
+                    const satir = document.createElement('div');
+                    satir.className = 'd-flex flex-wrap gap-1';
+                    saatler.forEach(s => {
+                        const dugme = document.createElement('button');
+                        dugme.type = 'button';
+                        dugme.className = 'btn btn-sm btn-outline-primary';
+                        dugme.textContent = s.saat;
+                        dugme.title = `${s.saat} - ${s.bitis}`;
+                        dugme.addEventListener('click', () => {
+                            veteriner.value = s.veterinerId;
+                            saat.value = s.saat;
+                            kutu.querySelectorAll('button').forEach(b => b.classList.remove('active'));
+                            dugme.classList.add('active');
+                        });
+                        satir.appendChild(dugme);
+                    });
+                    kutu.appendChild(satir);
+                }
+            }
+
+            hizmet.addEventListener('change', saatleriGetir);
+            tarih.addEventListener('change', saatleriGetir);
+            saatleriGetir();
+        })();
+    </script>
+}

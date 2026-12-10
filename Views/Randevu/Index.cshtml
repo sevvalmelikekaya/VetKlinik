@@ -1,0 +1,59 @@
+@using VetKlinik.Services
+@model List<Randevu>
+@{
+    ViewData["Title"] = "Randevularım";
+}
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+    <h2>Randevularım</h2>
+    <a asp-action="Al" class="btn btn-primary">+ Randevu Al</a>
+</div>
+
+<partial name="_Mesajlar" />
+
+@if (!Model.Any())
+{
+    <div class="alert alert-info">Henüz randevunuz yok.</div>
+}
+else
+{
+    <table class="table table-striped align-middle">
+        <thead>
+            <tr>
+                <th>Tarih</th>
+                <th>Hayvan</th>
+                <th>Hizmet</th>
+                <th>Veteriner</th>
+                <th>Süre</th>
+                <th>Ücret</th>
+                <th>Durum</th>
+                <th></th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var r in Model)
+            {
+                bool iptalEdilebilir = (r.Durum == RandevuDurum.Bekliyor || r.Durum == RandevuDurum.Onaylandi)
+                                       && r.Baslangic > DateTime.Now;
+                <tr>
+                    <td>@r.Baslangic.ToString("dd.MM.yyyy HH:mm")</td>
+                    <td>@r.EvcilHayvan?.Ad</td>
+                    <td>@r.Hizmet?.Ad</td>
+                    <td>@r.Veteriner?.AdSoyad</td>
+                    <td>@r.SureDakika dk</td>
+                    <td>@r.Ucret.ToString("N2") ₺</td>
+                    <td><span class="badge @Gorunum.DurumRengi(r.Durum)">@Gorunum.DurumAdi(r.Durum)</span></td>
+                    <td class="text-end">
+                        @if (iptalEdilebilir)
+                        {
+                            <form asp-action="Iptal" asp-route-id="@r.Id" method="post" class="d-inline"
+                                  onsubmit="return confirm('Randevuyu iptal etmek istediğinize emin misiniz?');">
+                                <button type="submit" class="btn btn-sm btn-outline-danger">İptal et</button>
+                            </form>
+                        }
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+}

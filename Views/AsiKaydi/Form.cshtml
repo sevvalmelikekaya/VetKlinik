@@ -1,0 +1,52 @@
+@model AsiKaydi
+@{
+    bool yeni = Model.Id == 0;
+    ViewData["Title"] = yeni ? "Aşı Ekle" : "Aşı Düzenle";
+}
+
+<h2 class="mb-1">@ViewData["Title"]</h2>
+<p class="text-muted mb-4">@ViewBag.HayvanAdi</p>
+
+<div class="row">
+    <div class="col-md-6">
+        <form asp-action="@(yeni ? "Ekle" : "Duzenle")" method="post">
+            <div asp-validation-summary="ModelOnly" class="text-danger"></div>
+            <input type="hidden" asp-for="Id" />
+            <input type="hidden" asp-for="EvcilHayvanId" />
+
+            <div class="mb-3">
+                <label asp-for="AsiAdi" class="form-label"></label>
+                <input asp-for="AsiAdi" class="form-control" list="asilar" />
+                <datalist id="asilar">
+                    <option value="Karma Aşı"></option>
+                    <option value="Kuduz Aşısı"></option>
+                    <option value="Lösemi (FeLV) Aşısı"></option>
+                    <option value="Bronşin Aşısı"></option>
+                    <option value="İç Parazit"></option>
+                    <option value="Dış Parazit"></option>
+                </datalist>
+                <span asp-validation-for="AsiAdi" class="text-danger"></span>
+            </div>
+
+            <div class="row">
+                <div class="col mb-3">
+                    <label asp-for="YapilmaTarihi" class="form-label"></label>
+                    <input asp-for="YapilmaTarihi" type="date" class="form-control" />
+                    <span asp-validation-for="YapilmaTarihi" class="text-danger"></span>
+                </div>
+                <div class="col mb-3">
+                    <label asp-for="SonrakiDozTarihi" class="form-label"></label>
+                    <input asp-for="SonrakiDozTarihi" type="date" class="form-control" />
+                    <span asp-validation-for="SonrakiDozTarihi" class="text-danger"></span>
+                </div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-controller="EvcilHayvan" asp-action="Detay" asp-route-id="@Model.EvcilHayvanId" class="btn btn-secondary">İptal</a>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

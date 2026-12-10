@@ -212,9 +212,34 @@ public class RandevuService
             _ => false
         };
         if (!gecerli)
-            return IslemSonucu.Hatali($"'{randevu.Durum}' durumundaki randevu '{yeniDurum}' yapılamaz.");
+            return IslemSonucu.Hatali($"'{Gorunum.DurumAdi(randevu.Durum)}' durumundaki randevu '{Gorunum.DurumAdi(yeniDurum)}' yapılamaz.");
 
         randevu.Durum = yeniDurum;
+        await _context.SaveChangesAsync();
+
+        return IslemSonucu.Tamam(randevu);
+    }
+
+    // ------------------------------------------------------------------
+    // 5) ÜYENİN İPTALİ
+    // Üye sadece kendi hayvanının, henüz gerçekleşmemiş randevusunu iptal edebilir.
+    // ------------------------------------------------------------------
+    public async Task<IslemSonucu> UyeIptalAsync(int randevuId, string kullaniciId)
+    {
+        var randevu = await _context.Randevular
+            .Include(r => r.EvcilHayvan)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+
+        if (randevu == null || randevu.EvcilHayvan?.SahipId != kullaniciId)
+            return IslemSonucu.Hatali("Randevu bulunamadı.");
+
+        if (randevu.Durum != RandevuDurum.Bekliyor && randevu.Durum != RandevuDurum.Onaylandi)
+            return IslemSonucu.Hatali("Bu randevu iptal edilemez.");
+
+        if (randevu.Baslangic <= DateTime.Now)
+            return IslemSonucu.Hatali("Geçmiş randevular iptal edilemez.");
+
+        randevu.Durum = RandevuDurum.IptalEdildi;
         await _context.SaveChangesAsync();
 
         return IslemSonucu.Tamam(randevu);
