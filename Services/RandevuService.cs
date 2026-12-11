@@ -244,4 +244,34 @@ public class RandevuService
 
         return IslemSonucu.Tamam(randevu);
     }
+
+    // ------------------------------------------------------------------
+    // 6) MUAYENE NOTU
+    // Tamamlanan randevuya hekimi (veya admin) muayene notu girer.
+    // ------------------------------------------------------------------
+    public async Task<IslemSonucu> MuayeneNotuKaydetAsync(int randevuId, string? not, string kullaniciId, bool adminMi)
+    {
+        var randevu = await _context.Randevular
+            .Include(r => r.Veteriner)
+            .FirstOrDefaultAsync(r => r.Id == randevuId);
+        if (randevu == null)
+            return IslemSonucu.Hatali("Randevu bulunamadı.");
+
+        if (!adminMi && randevu.Veteriner?.KullaniciId != kullaniciId)
+            return IslemSonucu.Hatali("Bu randevu üzerinde yetkiniz yok.");
+
+        if (randevu.Durum != RandevuDurum.Tamamlandi)
+            return IslemSonucu.Hatali("Muayene notu sadece tamamlanan randevulara girilebilir.");
+
+        if (string.IsNullOrWhiteSpace(not))
+            return IslemSonucu.Hatali("Muayene notu boş olamaz.");
+
+        if (not.Length > 2000)
+            return IslemSonucu.Hatali("Muayene notu en fazla 2000 karakter olabilir.");
+
+        randevu.MuayeneNotu = not.Trim();
+        await _context.SaveChangesAsync();
+
+        return IslemSonucu.Tamam(randevu);
+    }
 }

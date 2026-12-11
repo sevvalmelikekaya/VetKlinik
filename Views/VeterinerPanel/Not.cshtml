@@ -1,0 +1,30 @@
+@model Randevu
+@{
+    ViewData["Title"] = "Muayene Notu";
+}
+
+<h2 class="mb-1">Muayene Notu</h2>
+<p class="text-muted">
+    @Model.EvcilHayvan?.Ad (@Model.EvcilHayvan?.Tur) · @Model.Hizmet?.Ad · @Model.Baslangic.ToString("dd.MM.yyyy HH:mm")
+</p>
+
+<partial name="_Mesajlar" />
+
+@if (Model.Durum != RandevuDurum.Tamamlandi)
+{
+    <div class="alert alert-warning">Muayene notu sadece tamamlanan randevulara girilebilir. Önce randevuyu "Tamamlandı" yapın.</div>
+}
+
+<div class="row">
+    <div class="col-md-8">
+        <form asp-action="Not" asp-route-id="@Model.Id" method="post">
+            <div class="mb-3">
+                <label for="muayeneNotu" class="form-label">Not</label>
+                <textarea id="muayeneNotu" name="muayeneNotu" class="form-control" rows="8" maxlength="2000" required
+                          placeholder="Şikâyet, bulgular, tanı, uygulanan tedavi, öneriler...">@Model.MuayeneNotu</textarea>
+            </div>
+            <button type="submit" class="btn btn-primary">Kaydet</button>
+            <a asp-action="Index" class="btn btn-secondary">Geri</a>
+        </form>
+    </div>
+</div>

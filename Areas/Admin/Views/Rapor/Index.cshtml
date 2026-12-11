@@ -1,0 +1,180 @@
+@{
+    ViewData["Title"] = "Raporlar";
+}
+
+<h2 class="mb-1">Raporlar</h2>
+<p class="text-muted mb-4">Bu sayfadaki tüm veriler JavaScript ile REST API'den (<code>/api/...</code>) alınır.</p>
+
+<!-- 1) Hizmet türüne göre randevu sayısı ve ciro -->
+<div class="card mb-4">
+    <div class="card-header">Hizmet türüne göre randevu sayısı ve ciro</div>
+    <div class="card-body">
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-3">
+                <label class="form-label small">Başlangıç</label>
+                <input type="date" id="baslangic" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Bitiş</label>
+                <input type="date" id="bitis" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <button type="button" id="raporGetir" class="btn btn-primary">Raporu getir</button>
+            </div>
+        </div>
+        <p class="small mb-2"><code id="raporAdres"></code> <span id="raporDurum" class="badge bg-secondary"></span></p>
+        <table class="table table-sm table-striped">
+            <thead>
+                <tr><th>Hizmet</th><th>Randevu</th><th>Tamamlanan</th><th class="text-end">Ciro</th></tr>
+            </thead>
+            <tbody id="raporGovde"></tbody>
+        </table>
+        <p class="small text-muted mb-0">İptal edilen ve reddedilen randevular sayılmaz. Ciro, tamamlanan randevuların ücretidir.</p>
+    </div>
+</div>
+
+<!-- 2) Belirli bir tarihte, seçilen hizmet için uygun hekimler -->
+<div class="card mb-4">
+    <div class="card-header">Belirli bir tarihte uygun hekimler</div>
+    <div class="card-body">
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-4">
+                <label class="form-label small">Hizmet</label>
+                <select id="uygunHizmet" asp-items="ViewBag.Hizmetler" class="form-select"></select>
+            </div>
+            <div class="col-md-3">
+                <label class="form-label small">Tarih</label>
+                <input type="date" id="uygunTarih" class="form-control" />
+            </div>
+            <div class="col-md-3">
+                <button type="button" id="uygunGetir" class="btn btn-primary">Sorgula</button>
+            </div>
+        </div>
+        <p class="small mb-2"><code id="uygunAdres"></code> <span id="uygunDurum" class="badge bg-secondary"></span></p>
+        <div id="uygunSonuc"></div>
+    </div>
+</div>
+
+<!-- 3) Veteriner listesi (uzmanlığa göre filtre) -->
+<div class="card mb-4">
+    <div class="card-header">Veteriner hekimler</div>
+    <div class="card-body">
+        <div class="row g-2 align-items-end mb-3">
+            <div class="col-md-4">
+                <label class="form-label small">Uzmanlık (boş = tümü)</label>
+                <input type="text" id="uzmanlik" class="form-control" placeholder="Cerrahi" />
+            </div>
+            <div class="col-md-3">
+                <button type="button" id="hekimGetir" class="btn btn-primary">Listele</button>
+            </div>
+        </div>
+        <p class="small mb-2"><code id="hekimAdres"></code> <span id="hekimDurum" class="badge bg-secondary"></span></p>
+        <table class="table table-sm table-striped">
+            <thead><tr><th>Ad Soyad</th><th>Klinik</th><th>Uzmanlıklar</th><th>Hizmetler</th></tr></thead>
+            <tbody id="hekimGovde"></tbody>
+        </table>
+    </div>
+</div>
+
+<a asp-controller="Panel" asp-action="Index">← Panele dön</a>
+
+@section Scripts {
+    <script>
+        // Tabloya güvenli şekilde (textContent ile) satır ekler
+        function satirEkle(govde, hucreler) {
+            const tr = document.createElement('tr');
+            hucreler.forEach((deger, i) => {
+                const td = document.createElement('td');
+                td.textContent = deger;
+                if (i === 3 && govde.id === 'raporGovde') td.className = 'text-end';
+                tr.appendChild(td);
+            });
+            govde.appendChild(tr);
+        }
+
+        // API'yi çağırır; adresi ve HTTP durum kodunu sayfada gösterir
+        async function apiCagir(adres, adresKutusu, durumKutusu) {
+            document.getElementById(adresKutusu).textContent = 'GET ' + adres;
+            const cevap = await fetch(adres);
+            const durum = document.getElementById(durumKutusu);
+            durum.textContent = 'HTTP ' + cevap.status;
+            durum.className = 'badge ' + (cevap.ok ? 'bg-success' : 'bg-danger');
+            const veri = await cevap.json().catch(() => null);
+            return { ok: cevap.ok, veri };
+        }
+
+        const para = x => x.toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + ' ₺';
+
+        // 1) Hizmet raporu
+        document.getElementById('raporGetir').addEventListener('click', async () => {
+            const p = new URLSearchParams();
+            const bas = document.getElementById('baslangic').value;
+            const bit = document.getElementById('bitis').value;
+            if (bas) p.append('baslangic', bas);
+            if (bit) p.append('bitis', bit);
+            const adres = '/api/raporlar/hizmetler' + (p.toString() ? '?' + p : '');
+
+            const { ok, veri } = await apiCagir(adres, 'raporAdres', 'raporDurum');
+            const govde = document.getElementById('raporGovde');
+            govde.innerHTML = '';
+            if (!ok) { satirEkle(govde, [veri?.hata ?? 'İstek başarısız.', '', '', '']); return; }
+            if (veri.length === 0) { satirEkle(govde, ['Bu aralıkta randevu yok.', '', '', '']); return; }
+
+            let toplamRandevu = 0, toplamTamamlanan = 0, toplamCiro = 0;
+            veri.forEach(s => {
+                satirEkle(govde, [s.hizmet, s.randevuSayisi, s.tamamlananSayisi, para(s.ciro)]);
+                toplamRandevu += s.randevuSayisi;
+                toplamTamamlanan += s.tamamlananSayisi;
+                toplamCiro += s.ciro;
+            });
+            satirEkle(govde, ['TOPLAM', toplamRandevu, toplamTamamlanan, para(toplamCiro)]);
+            govde.lastChild.classList.add('fw-bold');
+        });
+
+        // 2) Uygun hekimler
+        document.getElementById('uygunGetir').addEventListener('click', async () => {
+            const hizmetId = document.getElementById('uygunHizmet').value;
+            const tarih = document.getElementById('uygunTarih').value;
+            const adres = `/api/veterinerler/uygun?hizmetId=${hizmetId}&tarih=${tarih}`;
+
+            const { ok, veri } = await apiCagir(adres, 'uygunAdres', 'uygunDurum');
+            const kutu = document.getElementById('uygunSonuc');
+            kutu.innerHTML = '';
+            const yaz = metin => { const p = document.createElement('p'); p.className = 'text-muted small'; p.textContent = metin; kutu.appendChild(p); };
+
+            if (!ok) { yaz(veri?.hata ?? 'İstek başarısız.'); return; }
+            if (veri.length === 0) { yaz('Bu tarihte uygun hekim yok.'); return; }
+
+            const gruplar = {};
+            veri.forEach(s => (gruplar[s.veterinerAdi] ??= []).push(s.baslangic.substring(11, 16)));
+            for (const [hekim, saatler] of Object.entries(gruplar)) {
+                const div = document.createElement('div');
+                div.className = 'mb-2';
+                const b = document.createElement('strong');
+                b.textContent = `${hekim} (${saatler.length} boş saat): `;
+                div.appendChild(b);
+                div.appendChild(document.createTextNode(saatler.join(', ')));
+                kutu.appendChild(div);
+            }
+        });
+
+        // 3) Veteriner listesi
+        document.getElementById('hekimGetir').addEventListener('click', async () => {
+            const uzmanlik = document.getElementById('uzmanlik').value.trim();
+            const adres = '/api/veterinerler' + (uzmanlik ? '?uzmanlik=' + encodeURIComponent(uzmanlik) : '');
+
+            const { ok, veri } = await apiCagir(adres, 'hekimAdres', 'hekimDurum');
+            const govde = document.getElementById('hekimGovde');
+            govde.innerHTML = '';
+            if (!ok) { satirEkle(govde, [veri?.hata ?? 'İstek başarısız.', '', '', '']); return; }
+            if (veri.length === 0) { satirEkle(govde, ['Sonuç yok.', '', '', '']); return; }
+            veri.forEach(v => satirEkle(govde, [v.adSoyad, v.klinik ?? '-', v.uzmanliklar.join(', '), v.hizmetler.join(', ')]));
+        });
+
+        // Sayfa açılınca: yarının tarihini ve ilk raporu hazırla
+        const yarin = new Date(Date.now() + 86400000).toISOString().substring(0, 10);
+        document.getElementById('uygunTarih').value = yarin;
+        document.getElementById('raporGetir').click();
+        document.getElementById('hekimGetir').click();
+    </script>
+}

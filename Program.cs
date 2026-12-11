@@ -1,12 +1,11 @@
+using System.Globalization;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
 using VetKlinik.Services;
-using System.Globalization;
-
-
 
 var builder = WebApplication.CreateBuilder(args);
+
 // Türkçe tarih/saat biçimi kalsın ama ondalık ayırıcı nokta olsun (500.50).
 // Formlardaki sayı kutuları nokta gönderdiği için bu gerekli.
 var kultur = (CultureInfo)CultureInfo.GetCultureInfo("tr-TR").Clone();
@@ -17,12 +16,14 @@ kultur.NumberFormat.CurrencyGroupSeparator = " ";
 CultureInfo.DefaultThreadCurrentCulture = kultur;
 CultureInfo.DefaultThreadCurrentUICulture = kultur;
 
-// Add services to the container.
-var connectionString = builder.Configuration.GetConnectionString("DefaultConnection") ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
+// ---------------- Veritabanı (SQLite) ----------------
+var connectionString = builder.Configuration.GetConnectionString("DefaultConnection")
+    ?? throw new InvalidOperationException("Connection string 'DefaultConnection' not found.");
 builder.Services.AddDbContext<ApplicationDbContext>(options =>
     options.UseSqlite(connectionString));
 builder.Services.AddDatabaseDeveloperPageExceptionFilter();
 
+// ---------------- Üyelik (Identity) ve roller ----------------
 builder.Services.AddDefaultIdentity<IdentityUser>(options =>
 {
     // Kayıt olan kullanıcı e-posta onayı beklemeden giriş yapabilsin
@@ -38,17 +39,69 @@ builder.Services.AddDefaultIdentity<IdentityUser>(options =>
     .AddRoles<IdentityRole>()   // Rol sistemini aç
     .AddEntityFrameworkStores<ApplicationDbContext>();
 
-    // Giriş gerektiren bir sayfaya girilince bizim giriş sayfamıza yönlendir
 builder.Services.ConfigureApplicationCookie(options =>
 {
+    // Giriş gerektiren bir sayfaya girilince bizim giriş sayfamıza yönlendir
     options.LoginPath = "/Hesap/Giris";
     options.AccessDeniedPath = "/Hesap/ErisimEngellendi";
+
+    // REST API isteklerinde sayfaya yönlendirmek yerine doğru HTTP kodunu dön:
+    // giriş yapılmamışsa 401, yetki yoksa 403
+    options.Events.OnRedirectToLogin = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
+    options.Events.OnRedirectToAccessDenied = context =>
+    {
+        if (context.Request.Path.StartsWithSegments("/api"))
+            context.Response.StatusCode = StatusCodes.Status403Forbidden;
+        else
+            context.Response.Redirect(context.RedirectUri);
+        return Task.CompletedTask;
+    };
 });
-// Randevu kurallarını içeren servis (her istekte bir tane oluşturulur)
+
+// ---------------- Servis katmanı (iş kuralları) ----------------
+// MVC sayfaları, REST API ve MCP araçları bu servisleri ortak kullanır.
 builder.Services.AddScoped<RandevuService>();
-builder.Services.AddControllersWithViews();
+builder.Services.AddScoped<HayvanService>();
+
+// ---------------- MVC ----------------
+builder.Services.AddControllersWithViews(options =>
+{
+    // Model bağlama hata mesajları Türkçe olsun
+    var m = options.ModelBindingMessageProvider;
+    m.SetValueMustNotBeNullAccessor(_ => "Bu alan zorunludur.");
+    m.SetMissingBindRequiredValueAccessor(_ => "Bu alan zorunludur.");
+    m.SetMissingKeyOrValueAccessor(() => "Bu alan zorunludur.");
+    m.SetAttemptedValueIsInvalidAccessor((deger, _) => $"'{deger}' geçerli bir değer değil.");
+    m.SetNonPropertyAttemptedValueIsInvalidAccessor(deger => $"'{deger}' geçerli bir değer değil.");
+    m.SetUnknownValueIsInvalidAccessor(_ => "Geçerli bir değer giriniz.");
+    m.SetNonPropertyUnknownValueIsInvalidAccessor(() => "Geçerli bir değer giriniz.");
+    m.SetValueIsInvalidAccessor(deger => $"'{deger}' geçerli bir değer değil.");
+    m.SetValueMustBeANumberAccessor(_ => "Bu alan sayı olmalıdır.");
+    m.SetNonPropertyValueMustBeANumberAccessor(() => "Bu alan sayı olmalıdır.");
+});
 
 var app = builder.Build();
+
+// ---------------- İstek hattı (pipeline) ----------------
+if (app.Environment.IsDevelopment())
+{
+    app.UseMigrationsEndPoint();
+}
+else
+{
+    app.UseExceptionHandler("/Home/Error");
+    app.UseHsts();
+}
+
+app.UseHttpsRedirection();
+
 // Hazır gelen İngilizce Identity sayfalarını kapat (kendi Hesap sayfalarımızı kullanıyoruz)
 app.Use(async (context, next) =>
 {
@@ -60,41 +113,28 @@ app.Use(async (context, next) =>
     await next();
 });
 
-// Configure the HTTP request pipeline.
-if (app.Environment.IsDevelopment())
-{
-    app.UseMigrationsEndPoint();
-}
-else
-{
-    app.UseExceptionHandler("/Home/Error");
-    // The default HSTS value is 30 days. You may want to change this for production scenarios, see https://aka.ms/aspnetcore-hsts.
-    app.UseHsts();
-}
-
-app.UseHttpsRedirection();
 app.UseRouting();
 
 app.UseAuthorization();
 
 app.MapStaticAssets();
+
 // Area (bölüm) adresleri: /Admin/Klinik/Ekle gibi
 app.MapControllerRoute(
     name: "areas",
     pattern: "{area:exists}/{controller=Panel}/{action=Index}/{id?}")
     .WithStaticAssets();
 
+// Normal adresler: /EvcilHayvan/Detay/1 gibi. ([Route] ile işaretli API controller'ları da otomatik eklenir)
 app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
 
-app.MapRazorPages()
-   .WithStaticAssets();
-
-// Rolleri ve admin hesabını oluştur
+// Rolleri, admin hesabını ve örnek verileri oluştur
 using (var scope = app.Services.CreateScope())
 {
     await SeedData.BaslatAsync(scope.ServiceProvider);
 }
+
 app.Run();
