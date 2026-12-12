@@ -1,7 +1,9 @@
 using System.Globalization;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using VetKlinik.Data;
+using VetKlinik.Mcp;
 using VetKlinik.Services;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -70,6 +72,25 @@ builder.Services.ConfigureApplicationCookie(options =>
 builder.Services.AddScoped<RandevuService>();
 builder.Services.AddScoped<HayvanService>();
 
+// ---------------- MCP (Model Context Protocol) sunucusu ----------------
+// Yapay zekâ istemcileri "Authorization: Bearer <MCP anahtarı>" başlığıyla bağlanır.
+builder.Services.AddAuthentication()
+    .AddScheme<AuthenticationSchemeOptions, McpAnahtarHandler>(McpAnahtarHandler.SemaAdi, options => { });
+
+builder.Services.AddAuthorization(options =>
+{
+    // MCP ucu sadece geçerli MCP anahtarı olan üyelere açık
+    options.AddPolicy(McpAnahtarHandler.PolitikaAdi, policy => policy
+        .AddAuthenticationSchemes(McpAnahtarHandler.SemaAdi)
+        .RequireAuthenticatedUser()
+        .RequireRole(SeedData.UyeRol));
+});
+
+builder.Services.AddHttpContextAccessor(); // araçlar, isteği yapan kullanıcıyı bilsin diye
+builder.Services.AddMcpServer()
+    .WithHttpTransport()
+    .WithTools<VetKlinikAraclari>();
+
 // ---------------- MVC ----------------
 builder.Services.AddControllersWithViews(options =>
 {
@@ -130,6 +151,9 @@ app.MapControllerRoute(
     name: "default",
     pattern: "{controller=Home}/{action=Index}/{id?}")
     .WithStaticAssets();
+
+// MCP ucu: /mcp (yetkilendirme zorunlu)
+app.MapMcp("/mcp").RequireAuthorization(McpAnahtarHandler.PolitikaAdi);
 
 // Rolleri, admin hesabını ve örnek verileri oluştur
 using (var scope = app.Services.CreateScope())
