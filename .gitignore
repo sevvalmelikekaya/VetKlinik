@@ -482,3 +482,8 @@ $RECYCLE.BIN/
 *.swp
 *.db-shm
 *.db-wal
+# Veritabanı dosyaları (uygulama açılırken kendisi oluşturuyor)
+app.db
+app.db-shm
+app.db-wal
+app-yedek.db

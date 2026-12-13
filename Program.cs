@@ -155,9 +155,12 @@ app.MapControllerRoute(
 // MCP ucu: /mcp (yetkilendirme zorunlu)
 app.MapMcp("/mcp").RequireAuthorization(McpAnahtarHandler.PolitikaAdi);
 
-// Rolleri, admin hesabını ve örnek verileri oluştur
+// Veritabanını oluştur, sonra rolleri, admin hesabını ve örnek verileri ekle
 using (var scope = app.Services.CreateScope())
 {
+    var db = scope.ServiceProvider.GetRequiredService<ApplicationDbContext>();
+    await db.Database.MigrateAsync();
+
     await SeedData.BaslatAsync(scope.ServiceProvider);
 }
 
