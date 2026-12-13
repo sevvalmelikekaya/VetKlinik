@@ -1,6 +1,18 @@
-﻿@{
-    ViewData["Title"] = "Privacy Policy";
+@{
+    ViewData["Title"] = "Gizlilik";
 }
-<h1>@ViewData["Title"]</h1>
 
-<p>Use this page to detail your site's privacy policy.</p>
+<h2 class="mb-3">Gizlilik</h2>
+
+<div class="card" style="max-width: 760px;">
+    <div class="card-body">
+        <p>VetKlinik, bir Web Programlama ders projesidir. Sistemde saklanan bilgiler yalnızca randevu ve hasta takibi için kullanılır.</p>
+        <ul class="mb-0">
+            <li>Şifreler veritabanında açık metin olarak değil, ASP.NET Core Identity ile <strong>hash'lenerek</strong> saklanır.</li>
+            <li>Her üye yalnızca <strong>kendi</strong> evcil hayvanlarını, aşı kayıtlarını ve randevularını görebilir.</li>
+            <li>Veteriner hekimler yalnızca kendilerine ait randevuları görür.</li>
+            <li>MCP anahtarlarının kendisi saklanmaz; yalnızca SHA-256 özeti tutulur. Anahtar istenildiği an iptal edilebilir.</li>
+            <li>Yüklenen hayvan fotoğrafları herkese açık klasörde değil, sunucuda korunan bir klasörde tutulur ve yalnızca sahibine gösterilir.</li>
+        </ul>
+    </div>
+</div>

@@ -34,13 +34,10 @@
             <h5 class="mt-4">Giriş Hesabı</h5>
             <div class="mb-3">
                 <label asp-for="Email" class="form-label"></label>
-                @if (yeni)
+                <input asp-for="Email" class="form-control" />
+                @if (!yeni)
                 {
-                    <input asp-for="Email" class="form-control" />
-                }
-                else
-                {
-                    <input asp-for="Email" class="form-control" readonly />
+                    <div class="form-text">Değiştirirseniz hekim bundan sonra yeni e-postayla giriş yapar.</div>
                 }
                 <span asp-validation-for="Email" class="text-danger"></span>
             </div>

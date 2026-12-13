@@ -1,8 +1,192 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+@model VetKlinik.ViewModels.AnaSayfaViewModel
+@{
+    ViewData["Title"] = "Ana Sayfa";
+    ViewData["TamGenislik"] = true;
+
+    var klinik = Model.Klinik;
+    string calismaSaati = klinik != null ? $"{klinik.AcilisSaati:HH:mm}-{klinik.KapanisSaati:HH:mm}" : "-";
+
+    // "Randevu al" düğmesi kullanıcının rolüne göre doğru sayfaya gider
+    bool personel = User.IsInRole("Admin") || User.IsInRole("Veteriner");
+    string randevuAdresi =
+        User.IsInRole("Uye") ? Url.Action("Al", "Randevu")! :
+        User.IsInRole("Admin") ? Url.Action("Index", "Panel", new { area = "Admin" })! :
+        User.IsInRole("Veteriner") ? Url.Action("Index", "VeterinerPanel")! :
+        Url.Action("Giris", "Hesap", new { returnUrl = Url.Action("Al", "Randevu") })!;
+    string randevuYazisi = personel ? "Panele git" : "Online randevu al";
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+@functions {
+    // Hizmet adına göre Bootstrap ikonu
+    string HizmetIkonu(string ad)
+    {
+        var a = ad.ToLower();
+        if (a.Contains("aşı")) return "bi-shield-plus";
+        if (a.Contains("muayene")) return "bi-clipboard2-pulse";
+        if (a.Contains("kısır")) return "bi-bandaid";
+        if (a.Contains("diş")) return "bi-emoji-smile";
+        if (a.Contains("tıraş") || a.Contains("bakım")) return "bi-scissors";
+        return "bi-heart-pulse";
+    }
+
+    // "Dr. Ayşe Yılmaz" -> "AY"
+    string BasHarfler(string adSoyad) =>
+        string.Concat(adSoyad.Replace("Dr.", "")
+            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Take(2)
+            .Select(p => char.ToUpper(p[0])));
+}
+
+<!-- ============ Giriş alanı ============ -->
+<section class="vk-hero">
+    <div class="container">
+        <div class="row align-items-center g-5">
+            <div class="col-lg-7">
+                <span class="vk-etiket"><i class="bi bi-heart-fill"></i> Klinik saatleri: @calismaSaati</span>
+                <h1 class="vk-baslik">Dostlarınız<br /><span class="vk-vurgu">güvenilir</span> ellerde</h1>
+                <p class="vk-aciklama">
+                    Deneyimli hekimlerimizle aşıdan muayeneye her adımda yanınızdayız.
+                    Online randevu alın, aşı takvimini takip edin.
+                </p>
+                <div class="d-flex flex-wrap gap-2">
+                    <a href="@randevuAdresi" class="btn btn-turuncu btn-lg"><i class="bi bi-calendar-check"></i> @randevuYazisi</a>
+                    @if (klinik?.Telefon != null)
+                    {
+                        <a href="tel:@klinik.Telefon" class="btn btn-lg vk-cizgili"><i class="bi bi-telephone"></i> @klinik.Telefon</a>
+                    }
+                </div>
+
+                <div class="row g-2 mt-4" style="max-width: 32rem;">
+                    <div class="col-4">
+                        <div class="vk-istatistik"><strong>@Model.VeterinerSayisi</strong><span>Uzman hekim</span></div>
+                    </div>
+                    <div class="col-4">
+                        <div class="vk-istatistik"><strong>@Model.HizmetSayisi</strong><span>Hizmet</span></div>
+                    </div>
+                    <div class="col-4">
+                        <div class="vk-istatistik"><strong>@calismaSaati</strong><span>Çalışma saati</span></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="col-lg-5 d-none d-lg-block">
+                <div class="vk-gorsel">
+                    <div class="vk-blob"><partial name="_PatiIkon" /></div>
+                    <span class="vk-pati vk-pati-1"><partial name="_PatiIkon" /></span>
+                    <span class="vk-pati vk-pati-2"><partial name="_PatiIkon" /></span>
+                    <span class="vk-pati vk-pati-3"><partial name="_PatiIkon" /></span>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ Hizmetler ============ -->
+<section class="vk-bolum vk-bolum-acik">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="vk-bolum-baslik">Hizmetlerimiz</h2>
+            <p class="text-muted mb-0">Süre ve ücretler güncel olarak listelenir.</p>
+        </div>
+        <div class="row g-3">
+            @foreach (var h in Model.Hizmetler)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <div class="vk-hizmet">
+                        <div class="vk-hizmet-ikon"><i class="bi @HizmetIkonu(h.Ad)"></i></div>
+                        <div>
+                            <h3 class="h6 mb-1">@h.Ad</h3>
+                            <div class="text-muted small">@h.SureDakika dk · @h.Ucret.ToString("N2") ₺</div>
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ============ Hekimler ============ -->
+<section class="vk-bolum">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="vk-bolum-baslik">Hekimlerimiz</h2>
+            <p class="text-muted mb-0">Uzman kadromuzla minik dostlarınızın sağlığı için çalışıyoruz.</p>
+        </div>
+        <div class="row g-3 justify-content-center">
+            @foreach (var v in Model.Veterinerler)
+            {
+                <div class="col-sm-6 col-lg-4">
+                    <div class="vk-hekim">
+                        <div class="vk-hekim-avatar">@BasHarfler(v.AdSoyad)</div>
+                        <div>
+                            <h3 class="h6 mb-1">@v.AdSoyad</h3>
+                            @foreach (var u in v.Uzmanliklar)
+                            {
+                                <span class="badge vk-rozet me-1">@u.Ad</span>
+                            }
+                        </div>
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+</section>
+
+<!-- ============ Nasıl çalışır ============ -->
+<section class="vk-bolum vk-bolum-acik">
+    <div class="container">
+        <div class="text-center mb-4">
+            <h2 class="vk-bolum-baslik">3 adımda randevu</h2>
+        </div>
+        <div class="row g-3">
+            <div class="col-md-4">
+                <div class="vk-adim">
+                    <span class="vk-adim-no">1</span>
+                    <h3 class="h6 mb-0">Üye olun</h3>
+                    <p class="text-muted small mb-0">Birkaç saniyede ücretsiz hesap oluşturun.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="vk-adim">
+                    <span class="vk-adim-no">2</span>
+                    <h3 class="h6 mb-0">Dostunuzu ekleyin</h3>
+                    <p class="text-muted small mb-0">Türünü, ırkını ve aşı kayıtlarını girin.</p>
+                </div>
+            </div>
+            <div class="col-md-4">
+                <div class="vk-adim">
+                    <span class="vk-adim-no">3</span>
+                    <h3 class="h6 mb-0">Randevunuzu alın</h3>
+                    <p class="text-muted small mb-0">Boş saatlerden birini seçin, klinik onaylasın.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ============ Yapay zekâ (MCP) ============ -->
+<section class="vk-bolum">
+    <div class="container">
+        <div class="vk-ai">
+            <div class="row align-items-center g-3">
+                <div class="col-lg-8">
+                    <h2 class="h3">Yapay zekâ asistanınızla da randevu alın</h2>
+                    <p class="mb-0">
+                        VetKlinik bir MCP sunucusu içerir. Asistanınıza <code>"Pamuk'un bir sonraki aşısı ne zaman?"</code>
+                        diye sorun; cevap doğrudan buradan gelsin.
+                    </p>
+                </div>
+                <div class="col-lg-4 text-lg-end">
+                    @if (User.IsInRole("Uye"))
+                    {
+                        <a asp-controller="McpAnahtar" asp-action="Index" class="btn btn-turuncu">MCP anahtarımı al</a>
+                    }
+                    else if (!(User.Identity?.IsAuthenticated ?? false))
+                    {
+                        <a asp-controller="Hesap" asp-action="Kayit" class="btn btn-turuncu">Hemen üye ol</a>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</section>

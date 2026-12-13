@@ -167,6 +167,18 @@ public class VeterinerController : Controller
 
         await FormuKontrolEt(model);
 
+        // Giriş hesabı ve e-posta değişikliği kontrolü
+        var hesap = veteriner.KullaniciId == null ? null : await _userManager.FindByIdAsync(veteriner.KullaniciId);
+        bool epostaDegisti = hesap != null &&
+            !string.Equals(hesap.Email, model.Email, StringComparison.OrdinalIgnoreCase);
+
+        if (epostaDegisti)
+        {
+            var baskasi = await _userManager.FindByEmailAsync(model.Email);
+            if (baskasi != null && baskasi.Id != hesap!.Id)
+                ModelState.AddModelError(nameof(model.Email), "Bu e-posta ile kayıtlı başka bir kullanıcı var.");
+        }
+
         if (!ModelState.IsValid)
         {
             await ListeleriHazirla(model.KlinikId);
@@ -183,18 +195,26 @@ public class VeterinerController : Controller
         _context.Musaitlikler.RemoveRange(veteriner.Musaitlikler);
         await SecimleriUygula(veteriner, model);
 
-        // Şifre alanı doluysa şifreyi değiştir
-        if (!string.IsNullOrWhiteSpace(model.Sifre) && veteriner.KullaniciId != null)
+        await _context.SaveChangesAsync();
+
+        if (hesap != null)
         {
-            var kullanici = await _userManager.FindByIdAsync(veteriner.KullaniciId);
-            if (kullanici != null)
+            // E-posta değiştiyse giriş adını da değiştir (hekim yeni e-postayla giriş yapar)
+            if (epostaDegisti)
             {
-                var token = await _userManager.GeneratePasswordResetTokenAsync(kullanici);
-                await _userManager.ResetPasswordAsync(kullanici, token, model.Sifre);
+                await _userManager.SetEmailAsync(hesap, model.Email);
+                await _userManager.SetUserNameAsync(hesap, model.Email);
+                hesap.EmailConfirmed = true;
+                await _userManager.UpdateAsync(hesap);
+            }
+
+            // Şifre alanı doluysa şifreyi değiştir
+            if (!string.IsNullOrWhiteSpace(model.Sifre))
+            {
+                var token = await _userManager.GeneratePasswordResetTokenAsync(hesap);
+                await _userManager.ResetPasswordAsync(hesap, token, model.Sifre);
             }
         }
-
-        await _context.SaveChangesAsync();
 
         TempData["Mesaj"] = $"{veteriner.AdSoyad} güncellendi.";
         return RedirectToAction(nameof(Index));
