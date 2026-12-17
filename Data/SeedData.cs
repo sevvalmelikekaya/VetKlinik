@@ -80,12 +80,12 @@ public static class SeedData
         var dermatoloji = new Uzmanlik { Ad = "Dermatoloji" };
 
         // --- Veterinerler ve giriş hesapları ---
-        var ayseHesap = await KullaniciOlusturAsync(userManager, "ayse@vetklinik.com", "123", VeterinerRol);
-        var mehmetHesap = await KullaniciOlusturAsync(userManager, "mehmet@vetklinik.com", "123", VeterinerRol);
+       var ayseHesap = await KullaniciOlusturAsync(userManager, "mislina@vetklinik.com", "123", VeterinerRol);
+     var mehmetHesap = await KullaniciOlusturAsync(userManager, "ahmet@vetklinik.com", "123", VeterinerRol);
 
         var ayse = new Veteriner
         {
-            AdSoyad = "Dr. Ayşe Yılmaz",
+            AdSoyad = "Dr. Mislina Yılmaz",
             Klinik = klinik,
             KullaniciId = ayseHesap.Id,
             Uzmanliklar = { kucukHayvan, dermatoloji },
@@ -94,7 +94,7 @@ public static class SeedData
 
         var mehmet = new Veteriner
         {
-            AdSoyad = "Dr. Mehmet Demir",
+            AdSoyad = "Dr. Ahmet Kaya",
             Klinik = klinik,
             KullaniciId = mehmetHesap.Id,
             Uzmanliklar = { cerrahi, egzotik },

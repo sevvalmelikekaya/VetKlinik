@@ -64,7 +64,7 @@ dotnet run
 
 Tarayıcıda `http://localhost:5019` adresini açın.
 
-- Veritabanı (`app.db`) depoda hazır gelir. Sıfırdan oluşturmak için: `dotnet ef database update`
+- Veritabanı (`app.db`) depoda bulunmaz. Uygulama ilk açılışta `Database.MigrateAsync()` ile veritabanını ve tabloları kendisi oluşturur.
 - Uygulama ilk açılışta rolleri, admin hesabını ve örnek verileri (klinik, 5 hizmet, 2 veteriner, deneme üyesi ve kedisi **Pamuk**) otomatik ekler (`Data/SeedData.cs`).
 - Bağlantı dizesinde parola yoktur (SQLite dosyası). Depoda gizli anahtar bulunmaz.
 
@@ -75,9 +75,8 @@ Tarayıcıda `http://localhost:5019` adresini açın.
 | Rol | E-posta | Şifre | Neler yapabilir? |
 |---|---|---|---|
 | **Admin** | b241210087@sakarya.edu.tr | sau | Admin paneli: klinik, hizmet, veteriner ve randevu yönetimi (CRUD), raporlar |
-| **Veteriner** | mislina@vetklinik.com | 123 | Kendi randevularını görür, onaylar/reddeder, tamamlar, muayene notu girer |
-| **Veteriner** | ahmetdı
-@vetklinik.com | 123 | (aynı) |
+| **Veteriner** (Dr. Mislina Yılmaz) | mislina@vetklinik.com | 123 | Kendi randevularını görür, onaylar/reddeder, tamamlar, muayene notu girer |
+| **Veteriner** (Dr. Ahmet Kaya) | ahmet@vetklinik.com | 123 | (aynı) |
 | **Üye** | uye@vetklinik.com | 123 | Evcil hayvan ve aşı kayıtları, randevu alma/iptal, MCP anahtarı |
 
 Yeni kayıt olan her kullanıcıya otomatik olarak **Üye** rolü verilir.
@@ -258,8 +257,8 @@ GET /api/veterinerler/uygun?hizmetId=2&tarih=2026-12-15
 ```
 ```json
 [
-  { "veterinerId": 1, "veterinerAdi": "Dr. Ayşe Yılmaz", "baslangic": "2026-12-15T09:00:00", "bitis": "2026-12-15T09:15:00" },
-  { "veterinerId": 1, "veterinerAdi": "Dr. Ayşe Yılmaz", "baslangic": "2026-12-15T09:15:00", "bitis": "2026-12-15T09:30:00" }
+  { "veterinerId": 1, "veterinerAdi": "Dr. Mislina Yılmaz", "baslangic": "2026-12-15T09:00:00", "bitis": "2026-12-15T09:15:00" },
+  { "veterinerId": 1, "veterinerAdi": "Dr. Mislina Yılmaz", "baslangic": "2026-12-15T09:15:00", "bitis": "2026-12-15T09:30:00" }
 ]
 ```
 
@@ -277,7 +276,7 @@ Location: /api/randevular/4
 ```
 ```json
 {
-  "id": 4, "evcilHayvan": "Pamuk", "veteriner": "Dr. Ayşe Yılmaz", "hizmet": "Aşı",
+  "id": 4, "evcilHayvan": "Pamuk", "veteriner": "Dr. Mislina Yılmaz", "hizmet": "Aşı",
   "baslangic": "2026-12-16T11:00:00", "bitis": "2026-12-16T11:15:00",
   "ucret": 350.0, "durum": "Bekliyor", "muayeneNotu": null
 }
@@ -326,8 +325,8 @@ npx @modelcontextprotocol/inspector
 
 | | |
 |---|---|
-| **asi_takvimi("Pamuk")** ![asi_takvimi](docs/ekran-goruntuleri/12-mcp-asi-takvimi.png) | **randevu_olustur ve çakışma** ![randevu_olustur](docs/ekran-goruntuleri/13-mcp-randevu-olustur.png) |
-| **Anahtarsız bağlantı reddedilir (401)** ![yetkisiz](docs/ekran-goruntuleri/14-mcp-yetkisiz.png) | **Yük testi: 10 saniyede ~5 000 istek, %0 hata** ![yük testi](docs/ekran-goruntuleri/15-mcp-yuk-testi.png) |
+| **asi_takvimi("Pamuk")** ![asi_takvimi](docs/ekran-goruntuleri/12-mcp-asi-takvimi.png) | **randevu_olustur** ![randevu_olustur](docs/ekran-goruntuleri/13-mcp-randevu-olustur.png) |
+| **Yük testi: 10 saniyede 4 656 istek, %0 hata** ![yük testi](docs/ekran-goruntuleri/15-mcp-yuk-testi.png) | |
 
 ---
 
